@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8" />
+  <meta name="viewport" content="width=device-width,initial-scale=1" />
+  <title>Futuristic Password Generator</title>
+
+  <style>
+    :root {
+      --bg: #0b1020;
+      --panel: #0f1724;
+      --muted: #9aa4b2;
+      --accent: #6ee7b7;
+      --danger: #ff6b6b;
+      --glass: rgba(255,255,255,0.04);
+      --glass-2: rgba(255,255,255,0.02);
+      --card-radius: 14px;
+      --max-width: 940px;
+    }
+
+    [data-theme="light"] {
+      --bg: #f5f7fb;
+      --panel: #ffffff;
+      --muted: #556070;
+      --accent: #0ea5a3;
+      --danger: #ef4444;
+      --glass: rgba(10,12,20,0.03);
+      --glass-2: rgba(10,12,20,0.02);
+    }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      padding: 40px 20px;
+      background: radial-gradient(1000px 600px at 10% 10%, rgba(110,231,183,0.04), transparent),
+                  radial-gradient(900px 500px at 90% 90%, rgba(110,231,183,0.03), transparent),
+                  var(--bg);
+      font-family: Inter, ui-sans-serif, system-ui;
+      color: #e6eef6;
+    }
+
+    .container {
+      max-width: var(--max-width);
+      margin: 0 auto;
+      display: grid;
+      gap: 20px;
+      grid-template-columns: 1fr 420px;
+    }
+
+    .card {
+      background: linear-gradient(180deg, rgba(255,255,255,0.02), rgba(255,255,255,0.01));
+      border-radius: var(--card-radius);
+      padding: 20px;
+      box-shadow: 0 6px 24px rgba(2,6,23,0.6);
+      border: 1px solid var(--glass);
+    }
+
+    header.card {
+      grid-column: 1 / -1;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+    }
+
+    .logo {
+      width: 52px;
+      height: 52px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: linear-gradient(135deg, rgba(110,231,183,0.2), rgba(14,165,163,0.07));
+      font-weight: 700;
+      color: var(--accent);
+    }
+
+    .output {
+      background: linear-gradient(90deg, rgba(255,255,255,0.01), rgba(255,255,255,0.02));
+      padding: 14px;
+      border-radius: 12px;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      border: 1px solid var(--glass-2);
+      word-break: break-all;
+    }
+
+    button.btn {
+      padding: 10px 12px;
+      border-radius: 10px;
+      border: 0;
+      cursor: pointer;
+      font-weight: 600;
+      background: var(--accent);
+      color: #05201f;
+    }
+
+    button.ghost {
+      background: transparent;
+      border: 1px solid var(--glass);
+      color: inherit;
+      padding: 10px 12px;
+      border-radius: 10px;
+      cursor: pointer;
+    }
+
+    .strength-bar {
+      width: 160px;
+      height: 10px;
+      border-radius: 8px;
+      background: var(--glass-2);
+      overflow: hidden;
+      border: 1px solid var(--glass);
+    }
+
+    .strength-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--danger), var(--accent));
+      transition: width .25s ease;
+    }
+
+    .history-list {
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+      max-height: 240px;
+      overflow: auto;
+      padding-right: 6px;
+    }
+
+    .copied-popup {
+      font-size: 12px;
+      color: var(--accent);
+      display: none;
+      margin-left: 5px;
+    }
+
+    @media (max-width:980px) {
+      .container { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+
+<body>
+  <div class="container" id="app" data-theme="dark">
+
+    <header class="card">
+      <div style="display:flex;align-items:center;gap:10px">
+        <div class="logo">PG</div>
+        <div>
+          <h1 style="margin:0">Futuristic Password Generator</h1>
+          <p style="color:var(--muted);margin:0">AI Analysis, Voice & History Features</p>
+        </div>
+      </div>
+      <label class="ghost" id="themeToggle">🌗 Theme</label>
+    </header>
+
+    <main class="card main">
+      <div class="output">
+        <div id="passwordOutput" class="pw-text">Click Generate to create a password</div>
+        <div style="display:flex;flex-direction:column;gap:8px;align-items:flex-end">
+          <div>
+            <button class="btn" id="copyBtn">Copy</button>
+            <button class="ghost" id="pronounceBtn">🔊</button>
+            <button class="ghost" id="analyzeBtn">🔍</button>
+          </div>
+          <div id="copiedMsg" style="display:none;color:var(--accent);font-size:12px">Copied!</div>
+        </div>
+      </div>
+
+      <div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;">
+        <label>Password length 
+          <input type="number" id="lengthNumber" min="4" max="128" value="16" style="width:60px">
+        </label>
+        <button class="btn" id="generateBtn">Generate</button>
+      </div>
+
+      <div style="margin-top:10px;display:flex;flex-wrap:wrap;gap:10px;">
+        <label><input type="checkbox" id="includeUpper" checked> Uppercase (A-Z)</label>
+        <label><input type="checkbox" id="includeLower" checked> Lowercase (a-z)</label>
+        <label><input type="checkbox" id="includeNumbers" checked> Numbers (0-9)</label>
+        <label><input type="checkbox" id="includeSymbols" checked> Symbols (!@#...)</label>
+      </div>
+
+      <div style="margin-top:10px">
+        <div class="strength-bar"><div id="strengthFill" class="strength-fill"></div></div>
+        <span id="strengthLabel" style="font-size:13px;margin-left:10px">—</span>
+      </div>
+
+      <div class="card" id="analysisCard" style="display:none;margin-top:10px">
+        <strong>Analysis</strong>
+        <div id="analysisText" style="margin-top:8px;color:var(--muted)"></div>
+      </div>
+    </main>
+
+    <aside class="card">
+      <strong>History</strong>
+      <div class="history-list" id="historyList"></div>
+    </aside>
+  </div>
+
+  <script>
+    const passwordOutput = document.getElementById('passwordOutput');
+    const generateBtn = document.getElementById('generateBtn');
+    const copyBtn = document.getElementById('copyBtn');
+    const analyzeBtn = document.getElementById('analyzeBtn');
+    const pronounceBtn = document.getElementById('pronounceBtn');
+    const lengthNumber = document.getElementById('lengthNumber');
+    const strengthFill = document.getElementById('strengthFill');
+    const strengthLabel = document.getElementById('strengthLabel');
+    const analysisCard = document.getElementById('analysisCard');
+    const analysisText = document.getElementById('analysisText');
+    const copiedMsg = document.getElementById('copiedMsg');
+    const historyList = document.getElementById('historyList');
+    const themeToggle = document.getElementById('themeToggle');
+    const app = document.getElementById('app');
+
+    const includeUpper = document.getElementById('includeUpper');
+    const includeLower = document.getElementById('includeLower');
+    const includeNumbers = document.getElementById('includeNumbers');
+    const includeSymbols = document.getElementById('includeSymbols');
+
+    const UPPER = "ABCDEFGHIJKLMNOPQRSTUVWXYZ";
+    const LOWER = "abcdefghijklmnopqrstuvwxyz";
+    const NUMS = "0123456789";
+    const SYMBOLS = "!@#$%^&*()-_=+[]{};:,.<>/?~`|\\";
+    let history = [];
+
+    generateBtn.onclick = () => {
+      const pw = genPass();
+      showPass(pw);
+    };
+
+    copyBtn.onclick = async () => {
+      const pw = passwordOutput.textContent.trim();
+      if (!pw || pw.includes('Click')) return;
+      try {
+        await navigator.clipboard.writeText(pw);
+      } catch {
+        const textarea = document.createElement('textarea');
+        textarea.value = pw;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      copiedMsg.style.display = 'block';
+      setTimeout(() => copiedMsg.style.display = 'none', 1000);
+    };
+
+    analyzeBtn.onclick = () => {
+      const pw = passwordOutput.textContent;
+      analysisText.innerHTML = analyze(pw);
+      analysisCard.style.display = 'block';
+    };
+
+    pronounceBtn.onclick = () => {
+      const pw = passwordOutput.textContent;
+      if (!pw || pw.includes('Click')) return;
+      const u = new SpeechSynthesisUtterance(pw.split('').join(' '));
+      speechSynthesis.speak(u);
+    };
+
+    themeToggle.onclick = () => {
+      app.dataset.theme = app.dataset.theme === 'dark' ? 'light' : 'dark';
+    };
+
+    function genPass() {
+      const len = parseInt(lengthNumber.value) || 16;
+      let chars = '';
+      if (includeUpper.checked) chars += UPPER;
+      if (includeLower.checked) chars += LOWER;
+      if (includeNumbers.checked) chars += NUMS;
+      if (includeSymbols.checked) chars += SYMBOLS;
+      if (!chars) return "Please select at least one option.";
+
+      let out = '';
+      for (let i = 0; i < len; i++) out += chars[Math.floor(Math.random() * chars.length)];
+      return out;
+    }
+
+    function showPass(pw) {
+      passwordOutput.textContent = pw;
+      updateStrength(pw);
+      addHistory(pw);
+    }
+
+    function updateStrength(pw) {
+      let pool = 0;
+      if (includeUpper.checked) pool += UPPER.length;
+      if (includeLower.checked) pool += LOWER.length;
+      if (includeNumbers.checked) pool += NUMS.length;
+      if (includeSymbols.checked) pool += SYMBOLS.length;
+
+      const bits = pw.length * Math.log2(pool || 1);
+      const pct = Math.min(100, bits);
+      strengthFill.style.width = pct + '%';
+      strengthLabel.textContent = bits < 40 ? 'Weak' : bits < 80 ? 'Medium' : 'Strong';
+    }
+
+    function analyze(pw) {
+      if (!pw || pw.includes('Click')) return "Please generate a password first";
+      
+      let feedback = `Length: ${pw.length}<br>Entropy ≈ ${(pw.length * 6).toFixed(1)} bits<br><br>`;
+      if (pw.length < 8) feedback += "Password is too short, make it at least 12 characters long.<br>";
+      if (!/[A-Z]/.test(pw)) feedback += "Add some uppercase letters (A-Z).<br>";
+      if (!/[0-9]/.test(pw)) feedback += "Include some numbers (0-9).<br>";
+      if (!/[!@#$%^&*]/.test(pw)) feedback += "Add some symbols like !, @, #, etc.<br>";
+      if (pw.length >= 12 && /[A-Z]/.test(pw) && /[0-9]/.test(pw) && /[!@#$%^&*]/.test(pw))
+        feedback += "✅ Excellent! Your password is very strong.<br>";
+      return feedback;
+    }
+
+    function addHistory(pw) {
+      if (!pw || pw.includes('Click')) return;
+      history.unshift(pw);
+      if (history.length > 5) history.pop();
+      renderHistory();
+    }
+
+    async function copyToClipboard(text, msgElement) {
+      try {
+        await navigator.clipboard.writeText(text);
+      } catch {
+        const textarea = document.createElement('textarea');
+        textarea.value = text;
+        document.body.appendChild(textarea);
+        textarea.select();
+        document.execCommand('copy');
+        document.body.removeChild(textarea);
+      }
+      msgElement.style.display = 'inline';
+      setTimeout(() => msgElement.style.display = 'none', 1000);
+    }
+
+    function renderHistory() {
+      historyList.innerHTML = history.map(p => `
+        <div style="display:flex;justify-content:space-between;align-items:center;gap:6px;">
+          <code style="word-break:break-all">${p}</code>
+          <div style="display:flex;align-items:center;">
+            <button class="ghost" onclick="copyToClipboard('${p}', this.nextElementSibling)">Copy</button>
+            <span class="copied-popup">Copied!</span>
+          </div>
+        </div>`).join('');
+    }
+  </script>
+</body>
+</html>
