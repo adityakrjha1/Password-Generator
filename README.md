@@ -1,4 +1,4 @@
-# 🔐 Futuristic Password Generator
+# 🔐 Advanced Password Generator
 
 A modern and futuristic password generator built using HTML, CSS, and JavaScript.
 
